@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TripMate - Plan Your Trip</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='tripplan.css') }}?v={{ config['VERSION'] if config and 'VERSION' in config else '1' }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="plan-container">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>TripMate - AI Travel Planner</h1>
+                    <p>Plan your trips effortlessly with AI-powered recommendations.</p>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-button">Logout</a>
+            </div>
+        </header>
+
+        <section class="form-section">
+            <h2>Plan Your Trip</h2>
+            {% with messages = get_flashed_messages() %}
+              {% if messages %}
+                <div class="flash-messages">
+                  {% for message in messages %}
+                    <div class="flash-message">{{ message }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+            <form id="tripForm" method="POST" action="/tripplan">
+                <div class="form-group">
+                    <label for="from">From:</label>
+                    <input type="text" id="from" name="from_location" >
+                </div>
+                <div class="form-group" id="destinationsContainer">
+                    <label>Destinations:</label>
+                    <div class="destination-input">
+                        <input type="text" name="destinations" class="destination-field" placeholder="Enter destination" required>
+                        <button type="button" class="remove-destination" onclick="removeDestination(this)">Remove</button>
+                    </div>
+                </div>
+                <button type="button" id="addDestinationBtn" class="add-destination">Add Destination</button>
+                <div class="form-group budget-options">
+                    <label>Budget:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="budget" value="low" required checked>
+                            Low
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="budget" value="medium">
+                            Medium
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="budget" value="high">
+                            High
+                        </label>
+                    </div>
+                </div>
+                
+               
+                <div>
+                    <label for="startDate">Start Date:</label>
+                    <input type="date" id="startDate" name="startDate" required>
+                </div>
+                <div>
+                    <label for="duration">Duration (days):</label>
+                    <input type="number" id="duration" name="duration" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="travelType">Travel Type:</label>
+                    <select id="travelType" name="travelType">
+                        <option value="solo">Solo</option>
+                        <option value="family">Family</option>
+                        <option value="friends">Friends</option>
+                        <option value="couple">Couple</option>
+                    </select>
+                </div>
+                <button type="submit" class="plan-button">Generate Itinerary</button>
+            </form>
+            <div class="loader" id="loader" style="display: none;"></div>
+        </section>
+
+        <section class="results-section" id="itineraryResult">
+            <h2>Your AI-Generated Itinerary</h2>
+            <div class="result">
+                {% if itinerary %}
+                <p><strong>Below is your optimized route and trip details:</strong></p>
+                <div id="output">
+                    {{ itinerary|safe }}
+                </div>
+                {% else %}
+                <div id="output"></div>
+                {% endif %}
+                <button id="listenBtn" style="display: none;">🔊 Listen to Itinerary</button>
+                <div id="speechControls" style="display: none; margin-top: 10px;">
+                    <button id="playBtn">▶️ Play</button>
+                    <button id="pauseBtn">⏸️ Pause</button>
+                    <button id="resumeBtn">🔄 Resume</button>
+                    <button id="stopBtn">⏹️ Stop</button>
+                </div>
+                
+                <form method="POST" action="{{ url_for('save_itinerary') }}" id="saveItineraryForm" style="display: none;">
+                    <input type="hidden" name="itinerary_content" id="itinerary_content">
+                    <input type="hidden" name="destination" value="{{ request.form.get('destination') }}">
+                    <input type="hidden" name="start_date" value="{{ request.form.get('startDate') }}">
+                    <input type="hidden" name="end_date" id="endDateHidden"> <input type="hidden" name="duration" value="{{ request.form.get('duration') }}">
+                    <input type="hidden" name="highlights" id="savedHighlights">
+                    <input type="hidden" id="from_location_hidden" name="from_location" value="{{ request.form.get('from_location') }}"> 
+                    <input type="hidden" name="budget" id="hiddenBudget" value="{{ request.form.get('budget') }}">
+                    <input type="hidden" id="travel_type_hidden" name="travel_type" value="{{ request.form.get('travelType') }}"> 
+                    <button type="submit" class="plan-button" style="margin-top: 10px;">Save</button>
+                </form>
+                <button id="downloadBtn" class="plan-button" style="margin-top: 10px; display: none;">Download Itinerary</button>
+                <button onclick="printItinerary()" class="plan-button" style="margin-top: 10px;">Print Itinerary</button>
+                {% if not itinerary %}
+                    <p>No itinerary generated yet.</p>
+                    <p><a href="{{ url_for('tripplan') }}">Try Again</a></p>
+                {% endif %}
+<p>
+  <a href="{{ url_for('tripplan') }}" class="plan-another-trip-button">Plan Another Trip</a> | 
+  <a href="{{ url_for('main') }}" class="back-to-main-button">Back to Main</a> | 
+  <a href="{{ url_for('logout') }}" class="logout-button">Logout</a>
+</p>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Feedback Form Section -->
+    <!-- Removed feedback form from tripplan as per user request -->
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const startDateInput = document.getElementById('startDate');
+            if (startDateInput) {
+                const today = new Date().toISOString().split('T')[0];
+                startDateInput.setAttribute('min', today);
+            }
+        });
+    </script>
+    <script src="{{ url_for('static', filename='tripplan.js') }}"></script>
+</body>
+</html>
